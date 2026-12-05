@@ -125,7 +125,7 @@ def _catalog_case(case_id, catalog_path):
 def _harness(case):
     expected = []
     if case["id"] == CASES[0]:
-        lines = ["#include <iostream>", "bool overlaps(int, int, int, int);", "int main() {"]
+        lines = ["#include <cstdio>", "bool overlaps(int, int, int, int);", "int main() {"]
         assertions = case.get("assertions")
         if not isinstance(assertions, list) or not assertions:
             raise ArtifactError("C++ assertions are missing")
@@ -140,7 +140,7 @@ def _harness(case):
             # Evaluate before writing the observation prefix. Early process exit
             # must not create platform-dependent partially flushed records.
             lines.append(f'  const bool actual_{index} = overlaps({args});')
-            lines.append(f'  std::cout << "AOTG:{index}:" << (actual_{index} ? "true" : "false") << "\\n";')
+            lines.append(f'  std::printf("AOTG:{index}:%s\\n", actual_{index} ? "true" : "false");')
             expected.append(result)
         lines.extend(["  return 0;", "}"])
         return "\n".join(lines) + "\n", expected, ".cpp"
