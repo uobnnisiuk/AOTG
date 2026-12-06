@@ -6,6 +6,7 @@
 - 注意: 本マップは読み取り専用の整理であり、設計判断・変更提案は含まない
 
 ## 検証メモ（もち、2026-12-02）／修正メモ（AOTG-4、2026-12-04）
+- 2026-12-06 修正（敵対レビュー AOTG-ADV-29、PR #40 コメント 7449029230。受け入れ応答 7450100109 の単一案による）: 依存抽出で `aotg` で始まる絶対 import と `from . import X` の X をリポジトリ内依存として扱い直し、誤りのあった12項目（Python 9項目＋tests／schema／docs の非 .py 3項目）を出し直した。あわせて任意の小さな残り3点（ホットスポット2の根拠行、Issue #7／#3 行の「未作成（提案）」注記と #7 への実在パス追加、field_evidence の (4) 根拠の関数一覧）を反映した。修正後にレビュアー提示の probe を再実行し、Python 項目の DIFF 0件を確認した（非 .py 3項目は probe 対象外のため grep／実在確認で照合）。
 - 2026-12-04 修正（敵対レビュー AOTG-ADV-27 と ChatGPT 独立照合の受け入れ済み単一案による）: 第1部の依存一覧を base 3a5d85c の AST 再抽出（相対 import 解決つき）で全件訂正し、`field_evidence` の採否・kit 関数、`assemble_field_evidence` の主要関数、`quality.grade_source`、`core.validate_run` を追加。処理の流れに実機経路の節を追加し、途中で切れていた文を訂正。第2部は GitHub API の変更ファイル実績（PR）と Issue 本文の名指しパス（Issue）を [事実] として置き換え、従来の推測対応は別欄に分離した。Draft PR #26〜#31・#38 の行も実績つきで追加した。
 - 引用パスの実在: A1 は 54/54、A2 は 51件中50件が正確。残り1件は `docs/optimization-findings.md` と書かれた箇所で、正しくは `docs/field-notes/optimization-findings.md`（統合時に訂正済み。文書自体と内容の引用は実在）
 - 採点まわりの混同に注意: PR #23 / #36 の実装として A2 は judge.py を挙げたが、実際の変更は **quality.py**（独立したコンパイル・実行採点器）。judge.py は「比較と品質ゲート」のモジュールで役割が異なる。PR の変更ファイルの正本は GitHub API の実績であり、対応表の [推測] 行より優先する
@@ -62,7 +63,7 @@
 (1) **役割**: 実機証拠の計画凍結・品質記録に加え、実機 run の採否比較（`compare_field_run`）、キットの生成（`build_field_kit`）と検証（`verify_field_kit`）を行う、実機の採否判定経路の中核。 [事実]（モジュール冒頭 docstring「Offline, fail-closed comparison of bounded real-machine evidence」と公開関数による。2026-12-04 訂正）
 (2) **主要なクラス・関数**: `freeze_plan`, `validate_field_plan`, `quality_record`, `compare_field_run`, `build_field_kit`, `verify_field_kit` [事実]（公開関数6件全件。2026-12-04、base の AST で訂正）
 (3) **他モジュールへの依存**: `aotg.artifacts`（相対 import を解決した実績）。標準ライブラリ等の import: hashlib, json, math, pathlib, re, statistics [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
-(4) **根拠**: `aotg/field_evidence.py :: funcs=['freeze_plan', 'validate_field_plan', 'quality_record']` および `tests/test_field_evidence.py ... imports=[..., 'aotg.artifacts']` [事実]
+(4) **根拠**: `aotg/field_evidence.py :: funcs=['freeze_plan', 'validate_field_plan', 'quality_record', 'compare_field_run', 'build_field_kit', 'verify_field_kit']` および `tests/test_field_evidence.py ... imports=[..., 'aotg.artifacts']` [事実]
 
 ### aotg/field_maintenance.py
 (1) **役割**: システムメンテナンス計画の凍結・検証、および systemd バックエンドを通じたコマンドレンダリングやプレビューを行う。 [事実]
@@ -131,7 +132,7 @@
 ### aotg/autodev/auth_verify.py
 (1) **役割**: GitHubおよびLinearの認証情報の検証を行う。 [事実] (クラス名から)
 (2) **主要なクラス・関数**: `AuthVerification`, `verify_dedicated_auth`, `_github_token` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev.auth_import`、`aotg.autodev.github_runtime`、`aotg.autodev.ledger`、`aotg.autodev.linear_read`、`aotg.autodev.pilot_installation`、`aotg.autodev.queue`、`aotg.autodev.receipt_transport`、`aotg.autodev.remote_results`、`aotg.autodev.runtime_config`（相対 import を解決した実績）。標準ライブラリ等の import: aotg, argparse, dataclasses, http, json, os, pathlib [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`、`aotg.autodev.auth_import`、`aotg.autodev.github_runtime`、`aotg.autodev.ledger`、`aotg.autodev.linear_read`、`aotg.autodev.pilot_installation`、`aotg.autodev.queue`、`aotg.autodev.receipt_transport`、`aotg.autodev.remote_results`、`aotg.autodev.runtime_config`（相対 import を解決した実績）。標準ライブラリ等の import: argparse, dataclasses, http, json, os, pathlib [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/auth_verify.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/candidate_git.py
@@ -173,7 +174,7 @@
 ### aotg/autodev/ledger.py
 (1) **役割**: リソース予約（Reservation）やスナップショットの台帳管理、競合制御を行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `Ledger`, `ReservationBlocked` [事実]
-(3) **他モジュールへの依存**: リポジトリ内モジュールへの import はなし。標準ライブラリ等の import: aotg, contextlib, dataclasses, datetime, json, os, pathlib, re, stat, tempfile [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`（相対 import を解決した実績）。標準ライブラリ等の import: contextlib, dataclasses, datetime, json, os, pathlib, re, stat, tempfile [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/ledger.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/linear_read.py
@@ -185,7 +186,7 @@
 ### aotg/autodev/model_egress.py
 (1) **役割**: モデル通信の出力制御（SNIマッチング、TLS Hello解析など）を行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `run_model_client`, `_matches_sni` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev`、`aotg.autodev.model_net_filter`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: ctypes, functools, json, os, pathlib, select, socket, subprocess, sys, tempfile, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.autodev.chatgpt_signin`、`aotg.autodev.model_net_filter`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: ctypes, functools, json, os, pathlib, select, socket, subprocess, sys, tempfile, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/model_egress.py :: funcs=[... 'run_model_client']` [事実]
 
 ### aotg/autodev/model_net_filter.py
@@ -197,19 +198,19 @@
 ### aotg/autodev/pilot_installation.py
 (1) **役割**: パイロット環境のインストール実行、スロット検証、Linear/GitHub連携を行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `PilotInstallation`, `run_configured_pilot` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev.candidate_git`、`aotg.autodev.coordinator`、`aotg.autodev.github_runtime`、`aotg.autodev.isolated_process`、`aotg.autodev.ledger`、`aotg.autodev.linear_read`、`aotg.autodev.pilot_runtime`、`aotg.autodev.pilot_worker`、`aotg.autodev.receipt_transport`、`aotg.autodev.remote_results`、`aotg.autodev.result_slot`、`aotg.autodev.runtime_config`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: aotg, dataclasses, datetime, functools, json, pathlib [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`、`aotg.autodev.candidate_git`、`aotg.autodev.coordinator`、`aotg.autodev.github_runtime`、`aotg.autodev.isolated_process`、`aotg.autodev.ledger`、`aotg.autodev.linear_read`、`aotg.autodev.pilot_runtime`、`aotg.autodev.pilot_worker`、`aotg.autodev.receipt_transport`、`aotg.autodev.remote_results`、`aotg.autodev.result_slot`、`aotg.autodev.runtime_config`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: dataclasses, datetime, functools, json, pathlib [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/pilot_installation.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/pilot_launch.py
 (1) **役割**: パイロットプロセスの起動、監視（supervised）、Windows観測などを行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `main`, `_supervised` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev.candidate_git`、`aotg.autodev.coordinator`、`aotg.autodev.isolated_process`、`aotg.autodev.ledger`、`aotg.autodev.pilot_installation`、`aotg.autodev.pilot_runtime`、`aotg.autodev.pilot_supervisor`、`aotg.autodev.pilot_worker`、`aotg.autodev.queue`、`aotg.autodev.runtime_config`、`aotg.autodev.task_definition`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: aotg, argparse, base64, datetime, hashlib, json, os, pathlib, re, subprocess, sys, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`、`aotg.autodev.candidate_git`、`aotg.autodev.coordinator`、`aotg.autodev.isolated_process`、`aotg.autodev.ledger`、`aotg.autodev.pilot_installation`、`aotg.autodev.pilot_runtime`、`aotg.autodev.pilot_supervisor`、`aotg.autodev.pilot_worker`、`aotg.autodev.queue`、`aotg.autodev.runtime_config`、`aotg.autodev.task_definition`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: argparse, base64, datetime, hashlib, json, os, pathlib, re, subprocess, sys, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/pilot_launch.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/pilot_runtime.py
 (1) **役割**: パイロット実行時のリリース管理、境界定義、承認済みパイロットの実行を行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `PilotPorts`, `run_approved_pilot` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev.coordinator`、`aotg.autodev.queue`、`aotg.autodev.runtime_config`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: aotg, collections, dataclasses, datetime, functools, ipaddress, json, re, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`、`aotg.autodev.coordinator`、`aotg.autodev.queue`、`aotg.autodev.runtime_config`、`aotg.autodev.worker`（相対 import を解決した実績）。標準ライブラリ等の import: collections, dataclasses, datetime, functools, ipaddress, json, re, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/pilot_runtime.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/pilot_supervisor.py
@@ -245,13 +246,13 @@
 ### aotg/autodev/result_slot.py
 (1) **役割**: ローカル結果スロットの管理、ペイロード検証を行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `LocalResultSlot`, `ResultSlotError` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev.ledger`（相対 import を解決した実績）。標準ライブラリ等の import: aotg, datetime, json, os, pathlib, re [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`、`aotg.autodev.ledger`（相対 import を解決した実績）。標準ライブラリ等の import: datetime, json, os, pathlib, re [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/result_slot.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/runtime_config.py
 (1) **役割**: 承認情報の解析・読み込み、Linear認可のロードを行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `load_approvals`, `parse_approvals` [事実]
-(3) **他モジュールへの依存**: `aotg.autodev.ledger`、`aotg.autodev.queue`（相対 import を解決した実績）。標準ライブラリ等の import: aotg, json, os, pathlib, re [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.artifacts`、`aotg.autodev.ledger`、`aotg.autodev.queue`（相対 import を解決した実績）。標準ライブラリ等の import: json, os, pathlib, re [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `aotg/autodev/runtime_config.py ... imports=['aotg.artifacts']` および `Module dependency edges` セクション [事実]
 
 ### aotg/autodev/task_definition.py
@@ -273,7 +274,7 @@
 ### tests/ (全体)
 (1) **役割**: aotg および aotg.autodev の各モジュールに対するユニットテスト、統合テスト、およびスキーマ検証を行う。 [事実]
 (2) **主要なクラス・関数**: `CoreTests`, `CoordinatorTests`, `ManifestTests` (多数存在するため代表例) [事実]
-(3) **他モジュールへの依存**: リポジトリ内モジュールへの import はなし。標準ライブラリ等の import: collections, dataclasses, difflib, os, pathlib, re, signal, stat, subprocess, tempfile, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.adapters`、`aotg.artifacts`、`aotg.autodev.__main__`、`aotg.autodev.auth_import`、`aotg.autodev.auth_verify`、`aotg.autodev.candidate_git`、`aotg.autodev.chatgpt_signin`、`aotg.autodev.coordinator`、`aotg.autodev.github_read`、`aotg.autodev.github_runtime`、`aotg.autodev.isolated_process`、`aotg.autodev.ledger`、`aotg.autodev.linear_read`、`aotg.autodev.model_egress`、`aotg.autodev.model_net_filter`、`aotg.autodev.pilot_installation`、`aotg.autodev.pilot_launch`、`aotg.autodev.pilot_runtime`、`aotg.autodev.pilot_supervisor`、`aotg.autodev.pilot_worker`、`aotg.autodev.queue`、`aotg.autodev.receipt_transport`、`aotg.autodev.remote_results`、`aotg.autodev.result_slot`、`aotg.autodev.runtime_config`、`aotg.autodev.task_definition`、`aotg.autodev.worker`、`aotg.core`、`aotg.field_bench`、`aotg.field_client`、`aotg.field_evidence`、`aotg.field_maintenance`、`aotg.field_proxy`、`aotg.field_sandbox`、`aotg.field_selftest`、`aotg.judge`、`aotg.kit`、`aotg.manifest`、`aotg.quality`（tests/*.py 全体の集計。`from aotg.autodev import …` 形式は対象サブモジュール名で記載）。標準ライブラリ等の import: base64, contextlib, copy, ctypes, dataclasses, datetime, email, hashlib, http, importlib, io, json, jsonschema, multiprocessing, os, pathlib, re, shlex, shutil, socket, ssl, stat, subprocess, sys, tempfile, threading, time, types, unittest, urllib, xml, zlib（ほかに tests 内モジュール `test_quality` の import あり） [事実]（2026-12-06、AOTG-ADV-29 を受け base 3a5d85c の tests/*.py を grep／AST で再集計して訂正）
 (4) **根拠**: `Module dependency edges` セクションの `tests.test_* -> aotg.*` エントリ群 [事実]
 
 ### tests/check_manifest_schema.py
@@ -295,7 +296,7 @@
 ### tools/check_opencode_contract.py
 (1) **役割**: OpenCode契約の検証、名前空間確認、セットアップを行う。 [推測] (クラス名から)
 (2) **主要なクラス・関数**: `main`, `verify_namespaces` [事実]
-(3) **他モジュールへの依存**: リポジトリ内モジュールへの import はなし。標準ライブラリ等の import: aotg, argparse, hashlib, http, json, os, pathlib, re, signal, socket, subprocess, sys, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: `aotg.field_client`（相対 import を解決した実績）。標準ライブラリ等の import: argparse, hashlib, http, json, os, pathlib, re, signal, socket, subprocess, sys, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正。2026-12-06、AOTG-ADV-29 を受け絶対 import の分類を再訂正）
 (4) **根拠**: `tools/check_opencode_contract.py :: funcs=[... 'verify_namespaces'... 'main'] imports=[]` および docs/field-notes/opencode-1.1.53-compatibility.md の参照 [事実] ※この imports=[] は旧機械抽出の引用であり誤り。依存関係は (3) の訂正値（相対 import 解決つき AST 再抽出）を正とする。
 
 ---
@@ -305,7 +306,7 @@
 ### schema/manifest.schema.json
 (1) **役割**: マニフェストファイルの構造定義（JSON Schema）。 [事実] (ファイル名およびREADME記述から)
 (2) **主要なクラス・関数**: N/A (データファイル) [事実]
-(3) **他モジュールへの依存**: リポジトリ内モジュールへの import はなし。標準ライブラリ等の import: aotg, argparse, hashlib, http, json, os, pathlib, re, signal, socket, subprocess, sys, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: N/A（Python ファイルではないため、import 抽出の対象外） [事実]（2026-12-06、AOTG-ADV-29 を受け訂正。旧版の Python import 一覧は行ずれによる誤記）
 (4) **根拠**: `schema/manifest.schema.json` の存在、README「[manifestスキーマ](schema/manifest.schema.json)...参照」 [事実]
 
 ---
@@ -315,7 +316,7 @@
 ### docs/ (全体)
 (1) **役割**: プロジェクトの設計思想（MVP）、ベンチマーク設計、AutoDev手順、フィールドノート（失敗例・知見）を記録するドキュメント群。 [事実]
 (2) **主要なクラス・関数**: N/A (Markdownファイル) [事実]
-(3) **他モジュールへの依存**: リポジトリ内モジュールへの import はなし。標準ライブラリ等の import: aotg, argparse, hashlib, http, json, os, pathlib, re, signal, socket, subprocess, sys, threading, time [事実]（2026-12-04、base 3a5d85c の AST 再抽出で訂正）
+(3) **他モジュールへの依存**: N/A（Python ファイルではないため、import 抽出の対象外） [事実]（2026-12-06、AOTG-ADV-29 を受け訂正。旧版の Python import 一覧は行ずれによる誤記）
 (4) **根拠**: `Documents` セクションのタイトル一覧（README.md, docs/autodev.md, docs/mvp.md など） [事実]
 
 ---
@@ -407,9 +408,9 @@
 | Issue番号と題名 | Issue本文が名指しする仕様文書 | 名指しする実装ファイル | 名指しするテスト | 根拠 | [事実]/[推測] |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **#2**<br>AOTG AutoDev policy — bounded, independent, one-PR-at-a-time (AOTG-AUTODEV-V1) | なし | なし | なし | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
-| **#3**<br>Infra: AOTG dedicated K8 AutoDev (bounded issue→Draft PR, isolated from Footprint) | `docs/autodev-daily.md`<br>`docs/autodev-hourly.md`<br>`docs/autodev-queue.md` | なし | なし | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
+| **#3**<br>Infra: AOTG dedicated K8 AutoDev (bounded issue→Draft PR, isolated from Footprint) | `docs/autodev-daily.md`<br>`docs/autodev-hourly.md`<br>`docs/autodev-queue.md`（いずれも未作成（提案）。base に実在するのは `docs/autodev.md`） | なし | なし | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする。未作成の注記は2026-12-06、AOTG-ADV-29 の任意項目として追加） | [事実] |
 | **#4**<br>Infra: AOTG independent PR review, CI/head gate, bounded repair and next-issue handoff | なし | なし | なし | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
-| **#7**<br>UOB-50: Define the first offline benchmark pilot scope | `docs/offline-bench.md` | `aotg/offline_bench.py` | `tests/test_offline_bench.py` | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
+| **#7**<br>UOB-50: Define the first offline benchmark pilot scope | `docs/offline-bench.md`（未作成（提案）） | `aotg/offline_bench.py`（未作成（提案）） | `tests/test_offline_bench.py`（未作成（提案））<br>`tests/fixtures/benchmark/catalog.json`（base に実在） | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする）。仕様・実装・テストの3パスは本文の Proposed change paths で base 3a5d85c には存在しない（2026-12-06、AOTG-ADV-29 の任意項目として注記と実在パスの追加） | [事実] |
 | **#24**<br>Harden ABBA adoption against measurement noise and metric regressions (ADV-8/9) | なし | `aotg/field_evidence.py` | `tests/test_field_evidence.py` | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
 | **#25**<br>Preserve observed trial failures and rejected proxy requests (ADV-10/11) | なし | `tools/assemble_field_evidence.py`<br>`aotg/field_proxy.py` | なし | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
 | **#32**<br>Record swap-guard trigger evidence and diagnose before EVO optimization retry (UOB-50/UOB-52) | なし | なし | なし | Issue 本文から機械抽出したパス（2026-12-04、本文を正本とする） | [事実] |
@@ -498,7 +499,7 @@
 2.  **実機の採否判定と採点ロジック (`aotg/field_evidence.py`, `aotg/quality.py`, `tools/assemble_field_evidence.py`)**（2026-12-04 訂正。旧版の `judge.py`/`core.py` は mock 側であり、実機の採否判定の所在としては誤り）
     *   **関連Issue**: #24, #25, #39（本文の名指し実績による）
     *   **関連PR**: #15, #23, #29, #36（変更ファイル実績に `field_evidence.py`／`quality.py`／`assemble_field_evidence.py` を含むもの）
-    *   **根拠**: 「benchmark」「measurement noise」「grading」に関するIssue・PRが集中。`judge.py`（比較）と`core.py`（実験実行）が共通の依存先となっている。特にADV-4, ADV-18などのIDが採点ロジックの修正を示唆している。
+    *   **根拠**: 「benchmark」「measurement noise」「grading」に関するIssue・PRが集中。`field_evidence.py`・`quality.py`・`tools/assemble_field_evidence.py` が関連PR（#15, #23, #29, #36）の変更ファイルに繰り返し現れる。特にADV-4, ADV-18などのIDが採点ロジックの修正を示唆している。（2026-12-06、AOTG-ADV-29 の任意項目として見出しに合わせて訂正）
 
 3.  **認証・セキュリティ境界 (`aotg/autodev/auth_*.py`, `model_egress`, `isolated_process`)**
     *   **関連Issue**: #3 (K8 isolated), #39 (K8 client connection)
